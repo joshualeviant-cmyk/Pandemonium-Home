@@ -1,0 +1,21 @@
+<resources>
+<style name="HomeStyle" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:colorAccent">#FF85BB</item>
+    <item name="android:windowBackground">#150914</item>
+    <item name="android:statusBarColor">#00000000</item>
+    <item name="android:navigationBarColor">#30150914</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:forceDarkAllowed">false</item>
+    <item name="android:fontFamily">sans</item>
+</style>
+<style name="RoseModal" parent="@style/HomeStyle">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowIsFloating">false</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:backgroundDimEnabled">false</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowSoftInputMode">adjustResize</item>
+</style>
+</resources>
