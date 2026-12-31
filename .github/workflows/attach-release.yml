@@ -6,18 +6,16 @@ permissions:
   contents: write
 jobs:
   upload:
-    if: github.event.created && github.repository == 'joshualeviant-cmyk/Pandemonium-Home'
+    if: github.event.before == '6bb9444f3c392546e38610345a55b1dd31f24e4d' && github.repository == 'joshualeviant-cmyk/Pandemonium-Home'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Download and verify the pre-signed APK and preview
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for file in Pandemonium-Home-2.2.apk Pandemonium-Home-2.2.jpg; do
-            gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$file"
-          done
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git restore --source=FETCH_HEAD --worktree -- Pandemonium-Home-2.2.apk Pandemonium-Home-2.2.jpg
           sha256sum --check <<'SUMS'
           a60705f766175b9c437d6821038968bde08e32b10dab8fd00042a667a1b1e796  Pandemonium-Home-2.2.apk
           e83be855aecce51d9fe5979ab113db8d59a607e418088f8c8a00d21e66eb75cd  Pandemonium-Home-2.2.jpg
