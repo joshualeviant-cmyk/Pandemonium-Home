@@ -1,0 +1,29 @@
+name: Attach verified files to Pandemonium Home 2.3
+on:
+  push:
+    branches: [release/v2.3]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.event.created && github.repository == 'joshualeviant-cmyk/Pandemonium-Home'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download and verify the pre-signed APK and preview
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git restore --source=FETCH_HEAD --worktree -- Pandemonium-Home-2.3.apk Pandemonium-Home-2.3.jpg
+          sha256sum --check <<'SUMS'
+          c288ea06d39a7d4db4e8fec8813aacd83df23f058ce3e4290162b334f60b2ef9  Pandemonium-Home-2.3.apk
+          37ec94fd243aedf144b50ad2e3f087ae41c2659d4f062d09266ac82e4fd75340  Pandemonium-Home-2.3.jpg
+          SUMS
+      - name: Attach both files to the existing v2.3 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/505515595 --jq '.draft and .tag_name=="v2.3"')" = true
+          gh release upload v2.3 --repo "$GITHUB_REPOSITORY" Pandemonium-Home-2.3.apk Pandemonium-Home-2.3.jpg
