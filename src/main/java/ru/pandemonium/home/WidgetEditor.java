@@ -50,8 +50,9 @@ final class WidgetEditor extends FrameLayout {
         original=h.screen;draft=seed;
         setWillNotDraw(false);setClickable(true);
         bar=new LinearLayout(h);bar.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg=h.rounded(0xfa250d20,21);
-        bg.setStroke(h.dp(1),0x88fa8fbb);bar.setBackground(bg);
+        GradientDrawable bg=h.windows.source==null?h.rounded(0xfa250d20,21):h.windows.background();
+        bg.setCornerRadius(h.dp(21));
+        bg.setStroke(h.dp(1),WindowTheme.alpha(h.windows.accent,136));bar.setBackground(bg);
         bar.setPadding(h.dp(5),h.dp(4),h.dp(5),h.dp(4));
         addView(bar);
         LinearLayout sizes=row(),pages=row();
@@ -67,7 +68,7 @@ final class WidgetEditor extends FrameLayout {
         number=label(pages,"",1.7f);
         next=button(pages,"›","Следующий экран",1,()->switchPage(1));
         save=button(pages,"Готово","Сохранить виджет",2,()->close(true));
-        save.setBackground(h.rounded(0xffffa4ca,18));save.setTextColor(0xff35091f);
+        save.setBackground(h.windows.button(h,18));save.setTextColor(h.windows.dark);
         int count=h.board.desktops.size();
         choose(page,Math.max(0,desired));
         for(int i=1;!valid&&i<count;i++)choose((page+i)%count,0);
@@ -87,9 +88,9 @@ final class WidgetEditor extends FrameLayout {
     }
     TextView button(LinearLayout line,String text,String title,float weight,Runnable run){
         TextView v=label(line,text,weight);
-        v.setTextSize(text.length()==1?22:14);v.setTextColor(PINK);
+        v.setTextSize(text.length()==1?22:14);v.setTextColor(h.windows.accent);
         v.setContentDescription(title);v.setOnClickListener(x->run.run());
-        v.setBackground(h.rounded(0x664a1b37,18));return v;
+        v.setBackground(Rose.surface(h,18,0x664a1b37,0x664a1b37,0));return v;
     }
     void enable(TextView b,boolean on){b.setEnabled(on);b.setAlpha(on?1:.32f);}
     void arrange(){

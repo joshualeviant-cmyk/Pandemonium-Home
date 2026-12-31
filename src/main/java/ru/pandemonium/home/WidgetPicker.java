@@ -68,7 +68,7 @@ final class WidgetPicker extends BaseAdapter {
         current.setOnClickListener(v->{managing=true;search.setText("");filter();});
         list=new ListView(h);list.setSelector(Rose.tap(h,16));list.setDividerHeight(0);list.setAdapter(this);
         box.addView(list,new LinearLayout.LayoutParams(MATCH,0,1));
-        empty=h.text("",16,PINK);empty.setMaxLines(3);
+        empty=h.text("",16,h.windows.accent);empty.setMaxLines(3);
         box.addView(empty,new LinearLayout.LayoutParams(MATCH,h.dp(120)));list.setEmptyView(empty);
         list.setOnItemClickListener((v,row,k,id)->{
             Widget item=items.get(k).widget;
@@ -84,6 +84,7 @@ final class WidgetPicker extends BaseAdapter {
         filter();dialog.setContentView(box);h.present(dialog);
     }
     void style(TextView label,boolean selected){
+        if(h.windows.source!=null){Rose.tab(h,label,selected);return;}
         label.setTextColor(selected?0xff32071f:LIGHT);
         label.setBackground(h.rounded(selected?0xffffa4ca:0xff361329,22));label.setSelected(selected);
     }
@@ -108,7 +109,7 @@ final class WidgetPicker extends BaseAdapter {
         Runnable pending;
         Row(){
             super(h);setOrientation(LinearLayout.VERTICAL);
-            section=h.text("",16,PINK);
+            section=h.text("",16,h.windows.accent);
             section.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             section.setTypeface(h.fonts.menu(h.getResources().getFont(R.font.pandemonium)));
             addView(section,new LinearLayout.LayoutParams(MATCH,h.dp(36)));
@@ -119,9 +120,9 @@ final class WidgetPicker extends BaseAdapter {
             LinearLayout label=new LinearLayout(h);label.setOrientation(LinearLayout.VERTICAL);
             label.setPadding(h.dp(12),h.dp(6),h.dp(6),h.dp(6));
             name=h.text("",16,LIGHT);name.setGravity(Gravity.START);name.setMaxLines(2);
-            desc=h.text("",13,0xffd5a5bf);desc.setGravity(Gravity.START);
+            desc=h.text("",13,h.windows.soft);desc.setGravity(Gravity.START);
             label.addView(name);label.addView(desc);row.addView(label,new LinearLayout.LayoutParams(0,WRAP,1));
-            size=h.text("",13,PINK);size.setBackground(h.rounded(0xff341126,12));
+            size=h.text("",13,h.windows.accent);size.setBackground(Rose.surface(h,12,0xff341126,0xff341126,0));
             row.addView(size,new LinearLayout.LayoutParams(h.dp(56),h.dp(28)));
             addView(row,new LinearLayout.LayoutParams(MATCH,WRAP));
         }

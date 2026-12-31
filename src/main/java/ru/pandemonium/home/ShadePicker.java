@@ -23,14 +23,14 @@ final class ShadePicker {
         Color.colorToHSV(color,hsv);swatch=h.text("",18,PAPER);swatch.setTypeface(Typeface.MONOSPACE);
         for(int i=0;i<7;i++)spectrum[i]=Color.HSVToColor(new float[]{i%6*60,1,1});
     }
-    void show(int index){
+    void show(int index,WindowTheme theme){
         LinearLayout box=col(h);
         box.addView(swatch,lp(MATCH,h.dp(64)));
         String[] names={"Оттенок","Насыщенность","Яркость"};
         for(int i=0;i<3;i++){
             LinearLayout header=row(h);header.setPadding(h.dp(4),h.dp(12),h.dp(4),0);
             header.addView(label(h,names[i],14,PAPER),weight());
-            values[i]=label(h,"",14,BUD);header.addView(values[i],lp(WRAP,WRAP));
+            values[i]=label(h,"",14,BUD);values[i].setTextColor(theme.accent);header.addView(values[i],lp(WRAP,WRAP));
             box.addView(header,lp(MATCH,WRAP));
             Slider slider=sliders[i]=new Slider();
             slider.setContentDescription(names[i]+" цвета");
@@ -46,9 +46,10 @@ final class ShadePicker {
             box.addView(slider,lp(MATCH,h.dp(48)));
         }
         update();
-        h.present(new RoseSheet.Builder(h).setTitle("Цвет "+(index+1)).back(cancel).setView(box)
+        RoseSheet sheet=new RoseSheet.Builder(h).setTitle("Цвет "+(index+1)).back(cancel).setView(box)
             .setNegativeButton("Отмена",(d,k)->cancel.run())
-            .setPositiveButton("Выбрать",(d,k)->chosen.accept(Color.HSVToColor(hsv))).create());
+            .setPositiveButton("Выбрать",(d,k)->chosen.accept(Color.HSVToColor(hsv))).create();
+        sheet.preview(theme);h.present(sheet);
     }
     private void update(){
         int c=Color.HSVToColor(hsv);

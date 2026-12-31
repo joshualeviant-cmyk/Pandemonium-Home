@@ -18,12 +18,12 @@ final class Wallpapers {
     List<Item> items=Arrays.asList(BUILT_IN);
     WallpaperStrip strip;
     private Runnable onReady;
-    void editColors(){
+    void editColors(boolean windows){
         // A user can tap the editor while the wallpaper they just picked is decoding.
         android.app.Dialog origin=h.overlay;
         Runnable open=()->{
             if(origin==h.overlay&&origin!=null&&origin.isShowing()&&h.wall.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
-                new GradientEditor(h,((android.graphics.drawable.BitmapDrawable)h.wall.getDrawable()).getBitmap()).open();
+                new GradientEditor(h,((android.graphics.drawable.BitmapDrawable)h.wall.getDrawable()).getBitmap(),windows).open();
         };
         if(current().equals(h.wall.getTag()))open.run();
         else onReady=open;

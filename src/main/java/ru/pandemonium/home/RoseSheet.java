@@ -58,6 +58,8 @@ final class RoseSheet extends Dialog {
     final Home h;
     final FrameLayout stage;
     final Panel panel;
+    final Crest crest;
+    final List<ImageView> navIcons=new ArrayList<>(2);
     final Map<Integer,Button> buttons=new HashMap<>();
     final TextView heading;
     ListView list;
@@ -101,7 +103,7 @@ final class RoseSheet extends Dialog {
         FrameLayout top=new FrameLayout(h);
         LinearLayout caption=col(h);caption.setGravity(Gravity.CENTER_HORIZONTAL);
         caption.setPadding(h.dp(42),h.dp(6),h.dp(42),h.dp(10));
-        caption.addView(new Crest(h),lp(h.dp(182),h.dp(24)));
+        crest=new Crest(h);caption.addView(crest,lp(h.dp(182),h.dp(24)));
         heading=label(h,spec.title,23,PAPER);
         heading.setMaxLines(2);heading.setGravity(Gravity.CENTER);
         if(spec.title.length()<24)heading.setTypeface(h.fonts.menu(h.getResources().getFont(R.font.pandemonium)));
@@ -145,6 +147,7 @@ final class RoseSheet extends Dialog {
         FrameLayout hit=new FrameLayout(h);hit.setContentDescription(close?"Закрыть":"Назад");hit.setFocusable(true);
         hit.setBackground(tap(h,26));hit.setOnClickListener(v->{if(close)cancel();else onBackPressed();});
         ImageView glyph=image(h,close?R.drawable.ui_close:R.drawable.ui_left,PAPER);
+        navIcons.add(glyph);
         glyph.setBackground(surface(h,18,0x18ffbadc,0x09ffd0e8,0x4eedacc9));
         int pad=h.dp(6);glyph.setPadding(pad,pad,pad,pad);
         hit.addView(glyph,new FrameLayout.LayoutParams(h.dp(30),h.dp(30),Gravity.CENTER));
@@ -196,7 +199,7 @@ final class RoseSheet extends Dialog {
         scroll=new ScrollView(h);scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         LinearLayout content=col(h);content.setPadding(h.dp(17),0,h.dp(17),0);
         if(spec.message!=null){
-            TextView p=label(h,spec.message,16,0xfff0d7e5);p.setMaxLines(Integer.MAX_VALUE);
+            TextView p=label(h,spec.message,16,h.windows.source==null?0xfff0d7e5:PAPER);p.setMaxLines(Integer.MAX_VALUE);
             p.setLineSpacing(h.dp(3),1f);p.setPadding(h.dp(4),h.dp(5),h.dp(4),h.dp(10));
             p.setTextIsSelectable(true);content.addView(p,lp(MATCH,WRAP));
         }
@@ -215,12 +218,30 @@ final class RoseSheet extends Dialog {
         Button b=new Button(h);buttons.put(key,b);String name=spec.labels.get(key);
         boolean main=key==BUTTON_POSITIVE,remove=destructive(name);
         b.setAllCaps(false);b.setTypeface(h.fonts.menu(MEDIUM));b.setTextSize(15);b.setText(name);
-        b.setTextColor(main?DARK:(remove?DANGER:PAPER));b.setLetterSpacing(0);
+        b.setLetterSpacing(0);
         b.setStateListAnimator(null);b.setMinHeight(h.dp(48));b.setMinimumHeight(h.dp(48));b.setMinWidth(0);b.setMinimumWidth(0);
         b.setPadding(h.dp(7),h.dp(9),h.dp(7),h.dp(9));
-        b.setBackground(ripple(h,main?surface(h,16,remove?0xffffa7be:0xffffbeda,remove?0xffff7e9f:0xffff87bd,0x80fff3f9)
-              :surface(h,16,0x24fd92ba,0x16fb94c4,LINE),16));
+        paintButton(b,main,remove,h.windows);
         b.setOnClickListener(v->invoke(key));return b;
+    }
+    private void paintButton(Button button,boolean main,boolean remove,WindowTheme colors){
+        button.setTextColor(main?(remove?DARK:colors.dark):(remove?DANGER:colors.paper));
+        Drawable bg;
+        if(!main)bg=colors.card(h,16,0x24fd92ba,0x16fb94c4,LINE);
+        else if(remove)bg=plain(h,16,0xffffa7be,0xffff7e9f,0x80fff3f9);
+        else bg=colors.source!=null?colors.button(h,16):plain(h,16,0xffffbeda,0xffff87bd,0x80fff3f9);
+        button.setBackground(ripple(h,bg,16));
+    }
+    // Only the editor paints a draft. Other dialogs read the committed palette.
+    void preview(WindowTheme colors){
+        panel.paint(colors);crest.colors=colors;crest.invalidate();
+        heading.setTextColor(colors.paper);
+        for(ImageView icon:navIcons){
+            icon.setColorFilter(colors.paper);
+            icon.setBackground(colors.card(h,18,0x18ffbadc,0x09ffd0e8,0x4eedacc9));
+        }
+        for(Map.Entry<Integer,Button> e:buttons.entrySet())
+            paintButton(e.getValue(),e.getKey()==BUTTON_POSITIVE,destructive(spec.labels.get(e.getKey())),colors);
     }
     void makeActions(){
         LinearLayout footer=col(h);footer.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
@@ -290,13 +311,13 @@ final class RoseSheet extends Dialog {
                     if(main)line.setBackground(surface(h,17,0x55ad3b73,0x34742151,0x42eb77ae));
                     line.addView(badge(h,spec.folders?R.drawable.ui_folder:symbol(s),danger),lp(h.dp(36),h.dp(36)));
                 }
-                TextView text=label(h,s,style?15:16,danger?DANGER:main?0xffffc5de:PAPER);
+                TextView text=label(h,s,style?15:16,danger?DANGER:main&&h.windows.source==null?0xffffc5de:PAPER);
                 text.setPadding(h.dp(13),h.dp(3),h.dp(5),h.dp(3));text.setTypeface(h.fonts.menu(MEDIUM));
                 line.addView(text,weight());
                 if(style){
                     boolean on=i==spec.choice;
                     ImageView mark=image(h,R.drawable.ui_check,DARK);mark.setImageAlpha(on?255:0);
-                    mark.setBackground(on?h.rounded(BUD,14):surface(h,14,0,0,0x89e69dc2));
+                    mark.setBackground(on?h.rounded(h.windows.accent,14):surface(h,14,0,0,0x89e69dc2));
                     int pad=h.dp(3);mark.setPadding(pad,pad,pad,pad);
                     line.addView(mark,lp(h.dp(21),h.dp(21)));
                     block.setSelected(on);block.setContentDescription(s+(on?", выбрано":""));

@@ -45,7 +45,7 @@ final class Gallery extends BaseAdapter {
         TextView title=Rose.pageTitle(h,"Выбрать значок");
         title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);title.setOnClickListener(v->dialog.dismiss());
         top.addView(title,new LinearLayout.LayoutParams(0,MATCH,1));
-        count=h.text("",14,PINK);top.addView(count,new LinearLayout.LayoutParams(WRAP,MATCH));
+        count=h.text("",14,h.windows.accent);top.addView(count,new LinearLayout.LayoutParams(WRAP,MATCH));
         box.addView(top,new LinearLayout.LayoutParams(MATCH,h.dp(52)));
         search=h.searchField("Поиск по названию");
         box.addView(search,new LinearLayout.LayoutParams(MATCH,h.dp(46)));
@@ -66,9 +66,9 @@ final class Gallery extends BaseAdapter {
             h.board.at(i).art=getItem(k).key;dialog.dismiss();h.save();
         });
         box.addView(grid,new LinearLayout.LayoutParams(MATCH,0,1));
-        TextView empty=h.text("Ничего не найдено",16,PINK);
+        TextView empty=h.text("Ничего не найдено",16,h.windows.accent);
         box.addView(empty,new LinearLayout.LayoutParams(MATCH,0,1));grid.setEmptyView(empty);
-        TextView reset=h.text("Значок по умолчанию",15,PINK);
+        TextView reset=h.text("Значок по умолчанию",15,h.windows.accent);
         reset.setBackground(Rose.ripple(h,Rose.surface(h,17,0xff451530,0xff310e28,Rose.LINE),17));reset.setOnClickListener(v->{h.board.at(slot).art="";dialog.dismiss();h.save();});
         box.addView(reset,new LinearLayout.LayoutParams(MATCH,h.dp(48)));
         search.addTextChangedListener(new TextWatcher(){
@@ -81,6 +81,7 @@ final class Gallery extends BaseAdapter {
     void filter(){
         if(painted!=tab)for(int i=0;i<tabs.length;i++){
             boolean active=i==tab;
+            if(h.windows.source!=null){Rose.tab(h,tabs[i],active);continue;}
             tabs[i].setSelected(active);tabs[i].setTextColor(active?0xff32071f:LIGHT);
             tabs[i].setBackground(h.rounded(active?0xffffa4ca:0xff361329,20));
         }

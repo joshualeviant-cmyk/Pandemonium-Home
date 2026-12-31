@@ -28,7 +28,7 @@ final class WallpaperStrip extends LinearLayout {
         header.addView(title,lp(WRAP,WRAP));
         count=label(h,"",13,SOFT);count.setPadding(h.dp(7),0,0,0);
         header.addView(count,weight());
-        add=h.text("Добавить",14,BUD);add.setTypeface(h.fonts.menu(MEDIUM));
+        add=h.text("Добавить",14,h.windows.accent);add.setTypeface(h.fonts.menu(MEDIUM));
         add.setPadding(h.dp(10),0,h.dp(5),0);add.setBackground(tap(h,16));
         add.setCompoundDrawablesRelative(glyph(h,R.drawable.ui_plus,18,BUD),null,null,null);
         add.setCompoundDrawablePadding(h.dp(5));add.setContentDescription("Добавить обои");
@@ -127,7 +127,7 @@ final class WallpaperStrip extends LinearLayout {
             addView(shade,new LayoutParams(MATCH,MATCH));
             tick=image(h,R.drawable.ui_check,DARK);
             int pad=h.dp(3);tick.setPadding(pad,pad,pad,pad);
-            tick.setBackground(h.rounded(BUD,14));
+            tick.setBackground(h.rounded(h.windows.accent,14));
             LayoutParams corner=new LayoutParams(h.dp(20),h.dp(20),Gravity.TOP|Gravity.END);
             corner.topMargin=corner.rightMargin=h.dp(8);addView(tick,corner);
             TextView name=h.text(item.label,13,PAPER);
@@ -156,7 +156,7 @@ final class WallpaperStrip extends LinearLayout {
             setSelected(active);
             tick.setVisibility(active?VISIBLE:GONE);
             GradientDrawable border=h.rounded(active?Color.TRANSPARENT:0x1d0d030e,17);
-            border.setStroke(Math.max(1,h.dp(active?2:.7f)),active?BUD:0x77f19bca);
+            border.setStroke(Math.max(1,h.dp(active?2:.7f)),active?h.windows.accent:WindowTheme.alpha(h.windows.accent,119));
             setForeground(ripple(h,border,17));
         }
         void preview(boolean needed){

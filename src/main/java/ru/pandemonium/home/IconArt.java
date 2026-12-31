@@ -16,6 +16,7 @@ final class IconArt {
     void applyGradient(IconGradient value){
         IconGradient.save(home.prefs,value);
         gradient=value;edition++;
+        if(home.windows.mode==WindowTheme.LINKED)home.windows=new WindowTheme(WindowTheme.LINKED,value);
         cancelRows();cache.evictAll();home.bind();
     }
     // Limit retained artwork in bytes even on very dense displays.

@@ -70,6 +70,7 @@ final class HomeSettings {
         style.setOnClickListener(v->styles());
         LinearLayout.LayoutParams sp=lp(MATCH,WRAP);sp.topMargin=h.dp(compact?9:13);body.addView(style,sp);
         if(h.icons.style()==0)body.addView(GradientEditor.entry(h),lp(MATCH,WRAP));
+        body.addView(GradientEditor.windowEntry(h),lp(MATCH,WRAP));
         body.addView(FontEditor.entry(h),lp(MATCH,WRAP));
         body.addView(section(h,"Подписи значков",compact));
         LinearLayout group=col(h);group.setBackground(surface(h,18,0x19fa8dbe,0x0dffbeeb,LINE));
@@ -91,14 +92,15 @@ final class HomeSettings {
     static Switch switchView(Home h,String text,boolean active,boolean compact){
         Switch sw=new Switch(h);
         sw.setTypeface(h.fonts.menu(sw.getTypeface()));
-        sw.setText(text);sw.setTextSize(15);sw.setTextColor(PAPER);sw.setShowText(false);
+        sw.setText(text);sw.setTextSize(15);sw.setTextColor(h.windows.paper);sw.setShowText(false);
         sw.setPadding(h.dp(14),h.dp(6),h.dp(14),h.dp(6));sw.setMinimumHeight(h.dp(compact?48:51));
         sw.setSplitTrack(false);sw.setSwitchMinWidth(h.dp(48));sw.setSwitchPadding(h.dp(10));sw.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         sw.setBackground(tap(h,16));
         GradientDrawable track=h.rounded(Color.WHITE,18);track.setSize(h.dp(48),h.dp(26));
         sw.setTrackDrawable(track);
         int[][] states={{android.R.attr.state_checked},{}};
-        sw.setTrackTintList(new ColorStateList(states,new int[]{0xffff93bf,0xff6a465d}));
+        sw.setTrackTintList(new ColorStateList(states,h.windows.source==null?new int[]{0xffff93bf,0xff6a465d}:
+            new int[]{h.windows.accent,WindowTheme.mix(h.windows.dark,h.windows.soft,91)}));
         GradientDrawable thumb=new GradientDrawable(){
             @Override public void draw(Canvas canvas){
                 Rect b=getBounds();canvas.save();
@@ -108,7 +110,8 @@ final class HomeSettings {
         };
         thumb.setCornerRadius(h.dp(16));thumb.setColor(Color.WHITE);thumb.setSize(h.dp(26),h.dp(26));
         sw.setThumbDrawable(thumb);
-        sw.setThumbTintList(new ColorStateList(states,new int[]{0xff400f29,0xffffe0ed}));
+        sw.setThumbTintList(new ColorStateList(states,h.windows.source==null?new int[]{0xff400f29,0xffffe0ed}:
+            new int[]{h.windows.dark,h.windows.paper}));
         sw.setChecked(active);return sw;
     }
     static LinearLayout sample(Home h,int mode){
@@ -165,7 +168,7 @@ final class HomeSettings {
         action(body,R.drawable.ui_home,"Выбрать главный экран",true,()->system(Settings.ACTION_HOME_SETTINGS));
         action(body,R.drawable.ui_phone,"Настройки телефона",true,()->system(Settings.ACTION_SETTINGS));
         action(body,R.drawable.ui_help,"Как пользоваться",false,this::help);
-        TextView footer=h.text("Pandemonium Home  ·  2.2",12,MUTED);
+        TextView footer=h.text("Pandemonium Home  ·  2.3",12,h.windows.muted);
         footer.setPadding(0,h.dp(compact?5:11),0,h.dp(4));body.addView(footer,lp(MATCH,WRAP));return body;
     }
     void system(String page){
@@ -192,6 +195,7 @@ final class HomeSettings {
                 tip(body,"Переименование и удаление","Коснись названия открытой папки, чтобы изменить его. Для удаления удерживай папку на рабочем столе и отпусти.");
                 tip(body,"Виджеты","Перетащи рамку, измени размер кнопками и нажми «Готово». Для управления удерживай виджет или открой вкладку «На столе».");
                 tip(body,"Шрифты","В «Оформлении» открой «Шрифты». Выбери часы, дату, подписи, меню или весь лаунчер. Нажми «Добавить шрифт» и открой файл TTF или OTF до 16 МБ. Проверь образец и нажми «Применить». Кнопка «Сбросить» вернёт оформление темы.");
+                tip(body,"Градиент окон","В «Оформлении» открой «Градиент окон». Выбери «Как у значков», чтобы окна менялись вместе с ними. В режиме «Свой» точки 1 и 2 задают цвета кнопок и вкладок, а 3 и 4 — фон. Нажми «Применить». Кнопка «Сбросить» возвращает классические цвета окон.");
                 tip(body,"Градиент значков","В «Оформлении» выбери стиль Pandemonium и нажми «Градиент значков». Перемещай точки на обоях или коснись цвета для точной настройки. Точки 1 и 2 окрашивают рисунок и рамку, 3 и 4 — фон. Нажми «Применить». Кнопка «Сбросить» вернёт исходные цвета.");
                 tip(body,"Обои","Нажми на часы → «Оформление». Листай обои вбок и коснись миниатюры для выбора. Через «Добавить» выбери одно или несколько изображений. Удаление из подборки не затронет оригинал.");
                 tip(body,"Настройки","Нажми на часы, чтобы поменять обои или подписи. На вкладке «Рабочий стол» можно отменить последнее изменение раскладки и выбрать другой лаунчер.");

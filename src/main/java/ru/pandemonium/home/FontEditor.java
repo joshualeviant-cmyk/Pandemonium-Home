@@ -23,7 +23,7 @@ final class FontEditor {
     static View entry(Home h){
         LinearLayout item=row(h);item.setMinimumHeight(h.dp(50));item.setBackground(tap(h,14));
         item.setPadding(h.dp(12),0,h.dp(9),0);
-        TextView aa=h.text("Аа",21,BUD);
+        TextView aa=h.text("Аа",21,h.windows.accent);
         aa.setTypeface(h.fonts.label(h.getResources().getFont(R.font.pandemonium)));
         aa.setBackground(surface(h,12,0x44bd5389,0x22070309,LINE));
         item.addView(aa,lp(h.dp(52),h.dp(32)));
@@ -98,16 +98,16 @@ final class FontEditor {
             line.addView(name,lp(h.dp(84),WRAP));
             Face face=fonts.faces.get(draft[i]);
             String chosen=face==null||face.type==null?DEFAULT_NAMES[i]:face.name;
-            TextView current=sample(chosen,14,BUD,i,fonts.theme(i));
+            TextView current=sample(chosen,14,h.windows.accent,i,fonts.theme(i));
             current.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);current.setPadding(0,0,h.dp(6),0);
             line.addView(current,new LinearLayout.LayoutParams(0,h.dp(32),1));more(h,line,false);
             line.setOnClickListener(v->choose(target));group.addView(line,lp(MATCH,WRAP));
             if(i<ALL-1)divider(h,group,12);
         }
         LinearLayout.LayoutParams p=lp(MATCH,WRAP);p.topMargin=h.dp(12);body.addView(group,p);
-        TextView all=h.text(ROLES[ALL],15,BUD);all.setTypeface(MEDIUM);all.setBackground(tap(h,14));
+        TextView all=h.text(ROLES[ALL],15,h.windows.accent);all.setTypeface(MEDIUM);all.setBackground(tap(h,14));
         all.setOnClickListener(v->choose(ALL));body.addView(all,lp(MATCH,h.dp(46)));
-        TextView hint=h.text("Нажми на строку, чтобы выбрать шрифт или добавить файл TTF или OTF.",13,SOFT);
+        TextView hint=h.text("Нажми на строку, чтобы выбрать шрифт или добавить файл TTF или OTF.",13,h.windows.soft);
         hint.setTypeface(Typeface.DEFAULT);hint.setMaxLines(3);
         body.addView(hint,lp(MATCH,WRAP));return body;
     }
@@ -118,7 +118,7 @@ final class FontEditor {
     }
     private View choices(){
         LinearLayout list=col(h);
-        TextView add=h.text("Добавить шрифт",15,PAPER);add.setTypeface(MEDIUM);
+        TextView add=h.text("Добавить шрифт",15,h.windows.paper);add.setTypeface(MEDIUM);
         add.setCompoundDrawablesRelative(glyph(h,R.drawable.ui_plus,19,BUD),null,null,null);
         add.setCompoundDrawablePadding(h.dp(8));add.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         add.setPadding(h.dp(15),0,h.dp(8),0);
@@ -136,7 +136,7 @@ final class FontEditor {
         LinearLayout line=row(h);line.setPadding(h.dp(11),h.dp(3),h.dp(5),h.dp(3));
         line.setMinimumHeight(h.dp(57));line.setSelected(selected);
         line.setBackground(selected?ripple(h,surface(h,15,0x48d05591,0x1cf593c5,LINE),15):tap(h,15));
-        TextView specimen=h.text(role==TIME?"14:38":"Аа 09",19,BUD);
+        TextView specimen=h.text(role==TIME?"14:38":"Аа 09",19,h.windows.accent);
         specimen.setTypeface(face.type!=null?face.type:fonts.theme(role));
         Fonts.fit(specimen,true,h.dp(19));specimen.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         line.addView(specimen,lp(h.dp(66),h.dp(36)));

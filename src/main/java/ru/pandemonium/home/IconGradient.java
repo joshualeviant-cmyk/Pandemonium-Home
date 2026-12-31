@@ -56,20 +56,26 @@ final class IconGradient {
     }
 
     static IconGradient read(SharedPreferences prefs){
-        if(!prefs.getBoolean(KEY+"enabled",false))return null;
+        return read(prefs,KEY);
+    }
+    static IconGradient read(SharedPreferences prefs,String key){
+        if(!prefs.getBoolean(key+"enabled",false))return null;
         int[] colors=new int[4];float[] positions=START.clone();
-        for(int i=0;i<4;i++)colors[i]=prefs.getInt(KEY+"color"+i,i<2?Color.WHITE:Color.BLACK);
-        for(int i=0;i<8;i++)positions[i]=prefs.getFloat(KEY+"point"+i,START[i]);
-        return new IconGradient(colors,positions,prefs.getInt(KEY+"angle",1),prefs.getBoolean(KEY+"contrast",true));
+        for(int i=0;i<4;i++)colors[i]=prefs.getInt(key+"color"+i,i<2?Color.WHITE:Color.BLACK);
+        for(int i=0;i<8;i++)positions[i]=prefs.getFloat(key+"point"+i,START[i]);
+        return new IconGradient(colors,positions,prefs.getInt(key+"angle",1),prefs.getBoolean(key+"contrast",true));
     }
     static void save(SharedPreferences prefs,IconGradient value){
-        SharedPreferences.Editor e=prefs.edit().putBoolean(KEY+"enabled",value!=null);
+        SharedPreferences.Editor e=prefs.edit();
+        put(e,KEY,value);e.apply();
+    }
+    static void put(SharedPreferences.Editor e,String key,IconGradient value){
+        e.putBoolean(key+"enabled",value!=null);
         if(value!=null){
-            e.putInt(KEY+"angle",value.angle).putBoolean(KEY+"contrast",value.contrast);
-            for(int i=0;i<4;i++)e.putInt(KEY+"color"+i,value.colors[i]);
-            for(int i=0;i<8;i++)e.putFloat(KEY+"point"+i,value.positions[i]);
+            e.putInt(key+"angle",value.angle).putBoolean(key+"contrast",value.contrast);
+            for(int i=0;i<4;i++)e.putInt(key+"color"+i,value.colors[i]);
+            for(int i=0;i<8;i++)e.putFloat(key+"point"+i,value.positions[i]);
         }
-        e.apply();
     }
 
     /** Cache coverage and alpha for the live preview. The original WebP is never mutated. */

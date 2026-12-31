@@ -43,6 +43,7 @@ public final class Home extends Activity {
     FrameLayout root;
     ImageView wall;
     Wallpapers wallpapers;
+    WindowTheme windows;
     Fonts fonts;
     TextClock dial, date;
     TextView handle;
@@ -136,6 +137,7 @@ public final class Home extends Activity {
         super.onCreate(b);
         prefs=getSharedPreferences("desk",MODE_PRIVATE);
         icons.gradient=IconGradient.read(prefs);
+        windows=WindowTheme.read(prefs,icons.gradient);
         index=new AppIndex(this);
         board=new Board(prefs);applications.restore(b);
         Window w=getWindow();
@@ -815,9 +817,9 @@ public final class Home extends Activity {
     void options(){new HomeSettings(this).open(0);}
     void art(int i){new Gallery(this,i);}
     EditText searchField(String hint){
-        EditText search=new EditText(this);search.setTypeface(fonts.menu(search.getTypeface()));search.setHint(hint);search.setHintTextColor(0xffc299b5);search.setTextColor(LIGHT);
+        EditText search=new EditText(this);search.setTypeface(fonts.menu(search.getTypeface()));search.setHint(hint);search.setHintTextColor(windows.source==null?0xffc299b5:windows.soft);search.setTextColor(windows.paper);
         search.setSingleLine(true);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);search.setBackground(Rose.surface(this,18,0xff46162f,0xff310f29,Rose.LINE));search.setPadding(dp(15),0,dp(13),0);
-        search.setTextSize(16);search.setHighlightColor(0x7ab93878);
+        search.setTextSize(16);search.setHighlightColor(windows.source==null?0x7ab93878:WindowTheme.alpha(windows.accent,90));
         search.setCompoundDrawablesRelative(Rose.glyph(this,R.drawable.ui_search,20,Rose.BUD),null,null,null);
         search.setCompoundDrawablePadding(dp(9));
         return search;
@@ -841,7 +843,7 @@ public final class Home extends Activity {
         box.addView(search,new LinearLayout.LayoutParams(MATCH,dp(48)));
         ListView list=new ListView(this);list.setSelector(Rose.tap(this,13));list.setDividerHeight(0);list.setFastScrollEnabled(false);list.setSmoothScrollbarEnabled(true);list.setScrollingCacheEnabled(false);list.setPadding(0,dp(7),0,0);
         box.addView(list,new LinearLayout.LayoutParams(MATCH,0,1));
-        TextView empty=text("Ничего не найдено",16,PINK);box.addView(empty,new LinearLayout.LayoutParams(MATCH,dp(82)));list.setEmptyView(empty);
+        TextView empty=text("Ничего не найдено",16,windows.accent);box.addView(empty,new LinearLayout.LayoutParams(MATCH,dp(82)));list.setEmptyView(empty);
         final ArrayList<App> view=new ArrayList<>();
         BaseAdapter adapter=new BaseAdapter(){
             public int getCount(){return view.size();}
@@ -855,7 +857,7 @@ public final class Home extends Activity {
                     LinearLayout col=new LinearLayout(Home.this);col.setOrientation(LinearLayout.VERTICAL);
                     col.setPadding(dp(14),0,dp(6),0);
                     for(int i=0;i<2;i++){
-                        TextView t=text("",i==0?16:11,i==0?LIGHT:0xffc8a2ba);
+                        TextView t=text("",i==0?16:11,i==0?windows.paper:windows.soft);
                         if(i==0)t.setTypeface(fonts.label(android.graphics.Typeface.DEFAULT));
                         t.setGravity(Gravity.START);col.addView(t,new LinearLayout.LayoutParams(MATCH,WRAP));
                     }
