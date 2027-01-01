@@ -69,7 +69,7 @@ final class HomeSettings {
         style.addView(caption,weight());more(h,style,false);
         style.setOnClickListener(v->styles());
         LinearLayout.LayoutParams sp=lp(MATCH,WRAP);sp.topMargin=h.dp(compact?9:13);body.addView(style,sp);
-        if(h.icons.style()==0)body.addView(GradientEditor.entry(h),lp(MATCH,WRAP));
+        if(h.icons.style()!=2)body.addView(GradientEditor.entry(h),lp(MATCH,WRAP));
         body.addView(GradientEditor.windowEntry(h),lp(MATCH,WRAP));
         body.addView(FontEditor.entry(h),lp(MATCH,WRAP));
         body.addView(section(h,"Подписи значков",compact));
@@ -140,9 +140,7 @@ final class HomeSettings {
             .back(()->new HomeSettings(h).open(0))
             .setPositiveButton("Свои значки",(d,k)->h.pickIconApp(""))
             .setSingleChoiceItems(STYLES,h.icons.style(),(d,k)->{
-                if(k!=h.icons.style()){
-                    h.prefs.edit().putInt("iconMode",k).apply();h.icons.cache.evictAll();h.bind();
-                }
+                h.icons.changeStyle(k);
                 new HomeSettings(h).open(0);
             }).create());
     }
@@ -169,7 +167,7 @@ final class HomeSettings {
         action(body,R.drawable.ui_home,"Выбрать главный экран",true,()->system(Settings.ACTION_HOME_SETTINGS));
         action(body,R.drawable.ui_phone,"Настройки телефона",true,()->system(Settings.ACTION_SETTINGS));
         action(body,R.drawable.ui_help,"Как пользоваться",false,this::help);
-        TextView footer=h.text("Pandemonium Home  ·  2.4",12,h.windows.muted);
+        TextView footer=h.text("Pandemonium Home  ·  2.5",12,h.windows.muted);
         footer.setPadding(0,h.dp(compact?5:11),0,h.dp(4));body.addView(footer,lp(MATCH,WRAP));return body;
     }
     void system(String page){
@@ -198,7 +196,7 @@ final class HomeSettings {
                 tip(body,"Шрифты","В «Оформлении» открой «Шрифты». Выбери часы, дату, подписи, меню или весь лаунчер. Нажми «Добавить шрифт» и открой файл TTF или OTF до 16 МБ. Проверь образец и нажми «Применить». Кнопка «Сбросить» вернёт оформление темы.");
                 tip(body,"Свои значки","Открой «Оформление» → «Стиль значков» → «Свои значки» или удерживай приложение и выбери «Свой значок». Открой картинку, выбери форму и нажми «Применить». Для возврата к теме открой «Свой значок» → «Сбросить».");
                 tip(body,"Градиент окон","В «Оформлении» открой «Градиент окон». Выбери «Как у значков», чтобы окна менялись вместе с ними. В режиме «Свой» точки 1 и 2 задают цвета кнопок и вкладок, а 3 и 4 — фон. Нажми «Применить». Кнопка «Сбросить» возвращает классические цвета окон.");
-                tip(body,"Градиент значков","В «Оформлении» выбери стиль Pandemonium и нажми «Градиент значков». Перемещай точки на обоях или коснись цвета для точной настройки. Точки 1 и 2 окрашивают рисунок и рамку, 3 и 4 — фон. Нажми «Применить». Кнопка «Сбросить» вернёт исходные цвета.");
+                tip(body,"Градиент значков","Выбери Pandemonium или «Розовые» и открой «Градиент значков». Точки 1 и 2 задают цвета рисунка, 3 и 4 — фона. Перемещай точки на обоях или коснись цвета для точной настройки. «Применить» и «Сбросить» действуют только на выбранный стиль. Свои картинки сохраняют исходные цвета.");
                 tip(body,"Обои","Нажми на часы → «Оформление». Листай обои вбок и коснись миниатюры для выбора. Через «Добавить» выбери одно или несколько изображений. Удаление из подборки не затронет оригинал.");
                 tip(body,"Настройки","Нажми на часы, чтобы поменять обои или подписи. На вкладке «Рабочий стол» можно отменить последнее изменение раскладки и выбрать другой лаунчер.");
                 return body;

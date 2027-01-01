@@ -141,8 +141,8 @@ public final class Home extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         prefs=getSharedPreferences("desk",MODE_PRIVATE);
-        icons.gradient=IconGradient.read(prefs);
-        windows=WindowTheme.read(prefs,icons.gradient);
+        icons.restore();
+        windows=WindowTheme.read(prefs,icons.linkedPalette());
         customIcons=new IconStore(this);
         pickingIcon=IconEditor.restore(this,b);
         index=new AppIndex(this);
@@ -392,7 +392,7 @@ public final class Home extends Activity {
         int mode=icons.style();
         Catalog.Entry art=dir?null:style(i,bound[i]);
         App app=bound[i]!=null&&(!forced||art==null)&&(mode!=0||art==null)?bound[i]:null;
-        IconGradient gradient=mode==0?icons.gradient:null;
+        IconGradient gradient=icons.palette(mode);
         String key=customIcons.key(bound[i]);
         if(dir||!cell.showsImage||!Objects.equals(cell.customKey,key)||cell.artwork!=art||cell.artMode!=mode||cell.iconApp!=app||cell.gradient!=gradient){
             cell.gradient=gradient;cell.customKey=key;

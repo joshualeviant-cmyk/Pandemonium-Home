@@ -29,7 +29,7 @@ final class WindowTheme {
         SharedPreferences.Editor edit=h.prefs.edit().putInt(MODE,mode);
         if(mode!=LINKED)IconGradient.put(edit,KEY,mode==CUSTOM?draft:null);
         edit.apply();
-        h.windows=read(h.prefs,h.icons.gradient);
+        h.windows=read(h.prefs,h.icons.linkedPalette());
     }
     // With no icon gradient yet, open the sampler unless the user chose to follow icons.
     boolean showLinked(SharedPreferences prefs){

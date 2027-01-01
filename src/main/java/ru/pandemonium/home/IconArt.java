@@ -12,11 +12,35 @@ import java.util.*;
 final class IconArt {
     final Home home;
     volatile IconGradient gradient;
+    private volatile IconGradient pinkGradient;
     private volatile int edition;
-    void applyGradient(IconGradient value){
-        IconGradient.save(home.prefs,value);
-        gradient=value;edition++;
-        if(home.windows.mode==WindowTheme.LINKED)home.windows=new WindowTheme(WindowTheme.LINKED,value);
+    void restore(){
+        gradient=IconGradient.read(home.prefs);
+        pinkGradient=IconGradient.read(home.prefs,IconGradient.PINK_KEY);
+    }
+    IconGradient palette(int mode){return mode==0?gradient:mode==1?pinkGradient:null;}
+    // Original apps have no icon palette. Keep their existing window link to Pandemonium.
+    int linkedStyle(){return style()==1?1:0;}
+    IconGradient linkedPalette(){return palette(linkedStyle());}
+    void changeStyle(int mode){
+        if(mode==style())return;
+        home.prefs.edit().putInt("iconMode",mode).apply();
+        refresh();
+    }
+    void applyGradient(IconGradient value){applyGradient(linkedStyle(),value);}
+    void applyGradient(int mode,IconGradient value){
+        if(mode==0){
+            IconGradient.save(home.prefs,value);gradient=value;
+        }else if(mode==1){
+            android.content.SharedPreferences.Editor edit=home.prefs.edit();
+            IconGradient.put(edit,IconGradient.PINK_KEY,value);
+            edit.apply();pinkGradient=value;
+        }else return;
+        refresh();
+    }
+    private void refresh(){
+        edition++;
+        if(home.windows.mode==WindowTheme.LINKED)home.windows=new WindowTheme(WindowTheme.LINKED,linkedPalette());
         cancelRows();cache.evictAll();home.bind();
     }
     // Limit retained artwork in bytes even on very dense displays.
@@ -43,20 +67,25 @@ final class IconArt {
         Bitmap custom=home.customIcons.read(customKey);
         if(custom!=null)return new BitmapDrawable(home.getResources(),custom);
         int version=edition;
-        IconGradient palette=mode==0?gradient:null;
+        IconGradient palette=palette(mode);
         if(palette==null)return original(e,a,forced,mode);
-        String id="gradient:"+version+":"+(e!=null?e.key:a!=null?a.imageId:"rose");
+        // Pink mode uses the installed activity's icon even for a known catalog entry.
+        String sourceId=useApp(e,a,forced,mode)?a.imageId:e!=null?e.key:"rose";
+        String id="gradient:"+mode+":"+version+":"+sourceId;
         Bitmap result=cache.get(id);
         if(result==null){
             Drawable source=original(e,a,forced,mode);
             int size=Math.min(192,home.dp(66));
-            result=new IconGradient.Artwork(source,size).render(palette);
+            result=new IconGradient.Artwork(source,size,mode==1).render(palette);
             cache.put(id,result);
         }
         return new BitmapDrawable(home.getResources(),result);
     }
+    private boolean useApp(Catalog.Entry e,Home.App a,boolean forced,int mode){
+        return a!=null&&(!forced||e==null)&&(mode!=0||e==null);
+    }
     private Drawable original(Catalog.Entry e,Home.App a,boolean forced,int mode){
-        if(a!=null && (!forced||e==null) && (mode!=0||e==null)){
+        if(useApp(e,a,forced,mode)){
             try{
                 if(mode==0)return new BitmapDrawable(home.getResources(),framed(a));
                 if(mode==1)return new BitmapDrawable(home.getResources(),blush(a));
@@ -76,7 +105,7 @@ final class IconArt {
         Path path=new Path();
         path.addRoundRect(0,0,n,n,n*.26f,n*.26f,Path.Direction.CW);
         c.clipPath(path);
-        c.drawColor(0xffffa6c9);
+        c.drawColor(IconGradient.PINK_BASE);
         Drawable mono=null;
         if(Build.VERSION.SDK_INT>=33&&raw instanceof AdaptiveIconDrawable)
             mono=((AdaptiveIconDrawable)raw).getMonochrome();
@@ -84,7 +113,7 @@ final class IconArt {
             mono=mono.mutate();
             int over=n/5;
             mono.setBounds(-over,-over,n+over,n+over);
-            mono.setTint(0xffad1465);
+            mono.setTint(IconGradient.PINK_INK);
             mono.draw(c);
         }else{
             int inset=raw instanceof AdaptiveIconDrawable?0:Math.round(n*.045f);
@@ -144,7 +173,7 @@ final class IconArt {
     }
     private String thumbnailKey(Catalog.Entry entry,Home.App app,int size,int mode,String custom){
         if(custom!=null)return "thumb:"+size+":custom:"+custom;
-        return "thumb:"+size+":"+mode+":"+(mode==0?edition:0)+":"+(entry==null?"-":entry.key)+
+        return "thumb:"+size+":"+mode+":"+(mode==2?0:edition)+":"+(entry==null?"-":entry.key)+
             (app!=null&&(mode!=0||entry==null)?":"+app.imageId:"");
     }
     private Bitmap loadThumbnail(String id,Catalog.Entry entry,Home.App app,int size,int mode,String custom){
@@ -249,7 +278,7 @@ final class IconArt {
         Canvas c=new Canvas(bitmap);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(style()==1?0x880e0410:0xea26081c);
-        IconGradient palette=style()==0?gradient:null;
+        IconGradient palette=palette(style());
         if(palette!=null)p.setShader(palette.shader(n,false));
         float r=.245f*n;
         c.drawRoundRect(1,1,n-1,n-1,r,r,p);

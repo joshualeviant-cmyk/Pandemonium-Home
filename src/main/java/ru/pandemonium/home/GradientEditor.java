@@ -15,9 +15,11 @@ final class GradientEditor {
         LinearLayout row=row(h);
         row.setPadding(h.dp(12),h.dp(3),h.dp(9),0);row.setMinimumHeight(h.dp(50));
         row.setBackground(tap(h,14));
-        IconGradient g=h.icons.gradient;
-        int[] colors=g==null?new int[]{0xffffdaed,0xffff85bb,0xff812050,0xff3d092b}:
-            new int[]{g.ink(0),g.ink(255),g.base(0),g.base(255)};
+        int mode=h.icons.style();
+        IconGradient g=h.icons.palette(mode);
+        int[] colors=g!=null?new int[]{g.ink(0),g.ink(255),g.base(0),g.base(255)}:
+            mode==1?new int[]{IconGradient.PINK_INK,IconGradient.PINK_BASE}:
+            new int[]{0xffffdaed,0xffff85bb,0xff812050,0xff3d092b};
         View ramp=new View(h);
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,colors);
         d.setCornerRadius(h.dp(12));d.setStroke(1,WindowTheme.alpha(h.windows.accent,102));ramp.setBackground(d);
@@ -56,6 +58,7 @@ final class GradientEditor {
 
     final Home h;
     private final boolean windows;
+    private final int iconStyle;
     private boolean linked;
     private RoseSheet sheet;
     private LinearLayout rail;
@@ -78,7 +81,7 @@ final class GradientEditor {
 
     GradientEditor(Home home,Bitmap source){this(home,source,false);}
     GradientEditor(Home home,Bitmap source,boolean windows){
-        h=home;this.windows=windows;
+        h=home;this.windows=windows;iconStyle=windows?h.icons.linkedStyle():h.icons.style();
         linked=windows&&h.windows.showLinked(h.prefs);
         compact=h.root.getHeight()-h.topInset-h.bottomInset<h.dp(620);
         float aspect=h.wall.getWidth()>0&&h.wall.getHeight()>0?
@@ -94,16 +97,17 @@ final class GradientEditor {
         float w=source.getWidth()*scale,ht=source.getHeight()*scale;
         new Canvas(crop).drawBitmap(source,null,new RectF((cw-w)/2,(ch-ht)/2,(cw+w)/2,(ch+ht)/2),
             new Paint(Paint.FILTER_BITMAP_FLAG));
-        IconGradient current=windows?WindowTheme.savedCustom(h.prefs):h.icons.gradient;
-        if(current==null&&windows)current=h.icons.gradient;
+        IconGradient current=windows?WindowTheme.savedCustom(h.prefs):null;
+        if(current==null)current=h.icons.palette(iconStyle);
         colors=current==null?new int[4]:current.colors();
         points=current==null?IconGradient.START.clone():current.positions();
         angle=current==null?1:current.angle;
         contrast=current==null||current.contrast;
         if(current==null)fromWallpaper();
         if(!windows)for(int i=0;i<drawings.length;i++){
-            int res=Catalog.key(SYMBOLS[i]).drawable;
-            drawings[i]=new IconGradient.Artwork(h.getResources().getDrawable(res,null),Math.min(144,h.dp(51)));
+            Catalog.Entry e=Catalog.key(SYMBOLS[i]);
+            int res=iconStyle==1?e.pink:e.drawable;
+            drawings[i]=new IconGradient.Artwork(h.getResources().getDrawable(res,null),Math.min(144,h.dp(51)),iconStyle==1);
         }
     }
     private int sample(float x,float y){
@@ -118,6 +122,9 @@ final class GradientEditor {
     private void fromWallpaper(){
         // Separate the four regions to start with usable touch targets.
         for(int i=0;i<4;i++){
+            // Pink symbols are dark on light tiles. Keep the point numbers tied to
+            // their roles while sampling the opposite pair of wallpaper regions.
+            int target=!windows&&iconStyle==1?(i+2)%4:i;
             float best=Float.NEGATIVE_INFINITY;
             for(int col=0;col<6;col++)for(int row=0;row<7;row++){
                 float x=((i&1)==0?.13f:.58f)+col*.058f;
@@ -128,7 +135,7 @@ final class GradientEditor {
                 float score=(i==0?v:i==1?v*.65f+chroma:i==2?-v:chroma-Math.abs(v-74))
                     -30f*(Math.abs(x-IconGradient.START[i*2])+Math.abs(y-IconGradient.START[i*2+1]));
                 if(score>best){
-                    best=score;points[i*2]=x;points[i*2+1]=y;colors[i]=c;
+                    best=score;points[target*2]=x;points[target*2+1]=y;colors[target]=c;
                 }
             }
         }
@@ -145,7 +152,7 @@ final class GradientEditor {
         if(windows){
             int mode=reset?WindowTheme.CLASSIC:linked?WindowTheme.LINKED:WindowTheme.CUSTOM;
             WindowTheme.apply(h,mode,draft);
-        }else h.icons.applyGradient(reset?null:draft);
+        }else h.icons.applyGradient(iconStyle,reset?null:draft);
         h.options();
     }
     private void modes(LinearLayout body){
@@ -167,16 +174,18 @@ final class GradientEditor {
         if(windows)modes(body);
         if(!windows||linked)body.addView(iconStrip(),lp(MATCH,WRAP));
         if(linked){
-            String message=h.icons.gradient==null?
+            String message=h.icons.palette(iconStyle)==null?
                 "Пока используется классика. Когда ты задашь градиент значков, окна получат те же цвета и направление.":
                 "Фон окна повторяет фон значков, а кнопки и вкладки — цвета рисунка. Изменения градиента значков применяются к окнам автоматически.";
             hint=label(h,message,14,SOFT);hint.setMaxLines(Integer.MAX_VALUE);
             hint.setPadding(h.dp(5),h.dp(10),h.dp(5),h.dp(6));
             body.addView(hint,lp(MATCH,WRAP));return body;
         }
-        hint=label(h,compact?"Перетаскивай точки или нажми на цвет.":
-            "Перетаскивай точки на обоях или нажми на цвет справа, чтобы выбрать оттенок.",compact?12:13,SOFT);
-        hint.setPadding(h.dp(3),h.dp(compact?5:10),h.dp(3),h.dp(compact?6:12));
+        String instructions=compact?"Перетаскивай точки или нажми на цвет.":
+            "Перетаскивай точки на обоях или нажми на цвет справа, чтобы выбрать оттенок.";
+        if(!windows&&iconStyle==1&&!compact)instructions="Стиль «Розовые». Перетаскивай точки на обоях или нажми на цвет справа.";
+        hint=label(h,instructions,compact?12:13,SOFT);
+        hint.setPadding(h.dp(3),h.dp(compact?3:10),h.dp(3),h.dp(compact?3:12));
         hint.setMaxLines(Integer.MAX_VALUE);body.addView(hint,lp(MATCH,WRAP));
         body.addView(picker(),lp(MATCH,WRAP));
         if(!windows){
@@ -189,10 +198,10 @@ final class GradientEditor {
     private LinearLayout iconStrip(){
         LinearLayout preview=row(h);preview.setGravity(Gravity.CENTER);
         if(!windows)preview.setBackground(surface(h,18,0x42ae4977,0x26180616,LINE));
-        int inset=h.dp(compact?5:9);preview.setPadding(h.dp(4),windows?h.dp(20):inset,h.dp(4),inset);
+        int inset=h.dp(compact?3:9);preview.setPadding(h.dp(4),windows?h.dp(20):inset,h.dp(4),inset);
         for(int i=0;i<drawings.length;i++){
             ImageView example=examples[i]=new ImageView(h);
-            if(windows)example.setImageDrawable(h.icons.themed(Catalog.key(SYMBOLS[i]),null,true,0));
+            if(windows)example.setImageDrawable(h.icons.themed(Catalog.key(SYMBOLS[i]),null,true,iconStyle));
             else example.setImageBitmap(drawings[i].bitmap);
             example.setScaleType(ImageView.ScaleType.FIT_CENTER);
             example.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -224,8 +233,11 @@ final class GradientEditor {
             }
             controls.addView(ramp,lp(MATCH,h.dp(compact?43:48)));controls.addView(new Space(h),new LinearLayout.LayoutParams(MATCH,0,1));
         }
-        TextView title=label(h,"Направление",14,PAPER);title.setTypeface(h.fonts.menu(MEDIUM));
-        controls.addView(title,lp(MATCH,WRAP));
+        // The arrow and angle already identify the rotation control on short screens.
+        if(!compact||windows){
+            TextView title=label(h,"Направление",14,PAPER);title.setTypeface(h.fonts.menu(MEDIUM));
+            controls.addView(title,lp(MATCH,WRAP));
+        }
         direction=h.text("",17,BUD);direction.setTypeface(h.fonts.menu(MEDIUM));
         direction.setBackground(ripple(h,surface(h,14,0x29ff98c3,0x11ec92ca,LINE),14));
         direction.setOnClickListener(v->{angle=(angle+1)%8;refresh();});
@@ -244,7 +256,7 @@ final class GradientEditor {
     private void refresh(){
         draft=new IconGradient(colors,points,angle,!windows&&contrast);
         if(windows){
-            previewTheme=new WindowTheme(linked?WindowTheme.LINKED:WindowTheme.CUSTOM,linked?h.icons.gradient:draft);
+            previewTheme=new WindowTheme(linked?WindowTheme.LINKED:WindowTheme.CUSTOM,linked?h.icons.palette(iconStyle):draft);
             sheet.preview(previewTheme);
             rail.setBackground(previewTheme.card(h,24,0xff1e0719,0xff220b1e,0x43f48cb8));
             tab(h,sync,linked,previewTheme);tab(h,own,!linked,previewTheme);

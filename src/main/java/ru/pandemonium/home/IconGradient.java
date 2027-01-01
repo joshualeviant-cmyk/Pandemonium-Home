@@ -7,6 +7,8 @@ import android.graphics.drawable.Drawable;
 /** A committed palette is immutable. Workers can finish rendering it after a new edit. */
 final class IconGradient {
     private static final String KEY="iconGradient.";
+    static final String PINK_KEY="pinkGradient.";
+    static final int PINK_INK=0xffad1465,PINK_BASE=0xffffa6c9;
     static final float[] START={.32f,.42f,.68f,.48f,.28f,.72f,.72f,.65f};
     private static final int[] DX={1,1,0,-1,-1,-1,0,1}, DY={0,1,1,1,0,-1,-1,-1};
     final int angle;
@@ -83,7 +85,8 @@ final class IconGradient {
         final Bitmap bitmap;
         final int n;
         private final int[] coverage,pixels;
-        Artwork(Drawable drawable,int size){
+        Artwork(Drawable drawable,int size){this(drawable,size,false);}
+        Artwork(Drawable drawable,int size,boolean pink){
             n=size;
             bitmap=Bitmap.createBitmap(n,n,Bitmap.Config.ARGB_8888);
             drawable.setBounds(0,0,n,n);
@@ -91,10 +94,12 @@ final class IconGradient {
             coverage=new int[n*n];pixels=new int[n*n];
             bitmap.getPixels(coverage,0,n,0,0,n,n);
             for(int i=0;i<coverage.length;i++){
-                int c=coverage[i],v=luma(c);
-                // Keep engraved edges, glints and dark shading in the wine-colored source.
-                int shade=Math.max(0,Math.min(256,(v-25)*256/188));
-                coverage[i]=(c&0xff000000)|shade;
+                int c=coverage[i];
+                // The two flat pink colors differ most in green. Recover the dark
+                // symbol and its antialiased edges independently of the tile alpha.
+                int shade=pink?(Color.green(PINK_BASE)-Color.green(c))*256/
+                    (Color.green(PINK_BASE)-Color.green(PINK_INK)):(luma(c)-25)*256/188;
+                coverage[i]=(c&0xff000000)|Math.max(0,Math.min(256,shade));
             }
         }
         Bitmap render(IconGradient g){
