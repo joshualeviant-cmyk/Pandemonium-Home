@@ -44,6 +44,8 @@ public final class Home extends Activity {
     ImageView wall;
     Wallpapers wallpapers;
     WindowTheme windows;
+    IconStore customIcons;
+    IconEditor pickingIcon;
     Fonts fonts;
     TextClock dial, date;
     TextView handle;
@@ -84,6 +86,7 @@ public final class Home extends Activity {
         return fingerDown||swipe.settling()||motion.switching()||moves.armed>=0||moves.dragging;
     }
     void indexError(){
+        if(pickingIcon!=null)pickingIcon.deliver();
         waitingFor=-1;
         notice("Не удалось получить список приложений. Вернись на главный экран ещё раз.");
         if(index.refreshDrawer!=null)index.refreshDrawer.run();
@@ -98,7 +101,8 @@ public final class Home extends Activity {
             if(i<old.length&&old[i]==bound[i])continue;
             changed=true;
             int groupId=board.parent(i);
-            if(groupId>=0&&(icons.style()!=0||!board.at(i).app.isEmpty()||Catalog.key(board.at(i).key)==null))
+            if(groupId>=0&&(customIcons.key(bound[i])!=null||(i<old.length&&customIcons.key(old[i])!=null)||
+                    icons.style()!=0||!board.at(i).app.isEmpty()||Catalog.key(board.at(i).key)==null))
                 icons.previews.remove(groupId);
         }
         if(changed){
@@ -108,6 +112,7 @@ public final class Home extends Activity {
         finishPendingAction();
     }
     void finishPendingAction(){
+        if(pickingIcon!=null)pickingIcon.deliver();
         int requested=waitingFor;waitingFor=-1;
         if(requested<0||requested>=bound.length||overlay!=null||empty(requested))return;
         if(waitingEdit)edit(requested);else activate(requested);
@@ -138,6 +143,8 @@ public final class Home extends Activity {
         prefs=getSharedPreferences("desk",MODE_PRIVATE);
         icons.gradient=IconGradient.read(prefs);
         windows=WindowTheme.read(prefs,icons.gradient);
+        customIcons=new IconStore(this);
+        pickingIcon=IconEditor.restore(this,b);
         index=new AppIndex(this);
         board=new Board(prefs);applications.restore(b);
         Window w=getWindow();
@@ -231,6 +238,10 @@ public final class Home extends Activity {
     @Override protected void onStart(){super.onStart();widgets.start();}
     @Override protected void onStop(){widgets.stop();super.onStop();}
     @Override protected void onActivityResult(int request,int result,Intent data){
+        if(request==IconEditor.PICK){
+            if(pickingIcon!=null)pickingIcon.result(result,data);
+            return;
+        }
         if(request==Fonts.PICK){fonts.result(result,data);return;}
         if(request==Wallpapers.PICK){wallpapers.result(result,data);return;}
         if(request==AppActions.UNINSTALL){applications.result(result);return;}
@@ -240,6 +251,7 @@ public final class Home extends Activity {
         super.onResume();index.resume();swipe.schedule();
     }
     @Override protected void onSaveInstanceState(Bundle b){
+        if(pickingIcon!=null)pickingIcon.save(b);
         super.onSaveInstanceState(b);fonts.save(b);applications.save(b);widgets.system.save(b);b.putInt("screen",widgets.editor==null?screen:widgets.editor.original);b.putInt("folder",group);b.putInt("page",leaf);
     }
     private static final class Cell extends LinearLayout {
@@ -247,6 +259,7 @@ public final class Home extends Activity {
         Catalog.Entry artwork;
         IconGradient gradient;
         App iconApp;
+        String customKey;
         boolean showsImage;
         Cell(Context c){super(c);}
     }
@@ -380,8 +393,9 @@ public final class Home extends Activity {
         Catalog.Entry art=dir?null:style(i,bound[i]);
         App app=bound[i]!=null&&(!forced||art==null)&&(mode!=0||art==null)?bound[i]:null;
         IconGradient gradient=mode==0?icons.gradient:null;
-        if(dir||!cell.showsImage||cell.artwork!=art||cell.artMode!=mode||cell.iconApp!=app||cell.gradient!=gradient){
-            cell.gradient=gradient;
+        String key=customIcons.key(bound[i]);
+        if(dir||!cell.showsImage||!Objects.equals(cell.customKey,key)||cell.artwork!=art||cell.artMode!=mode||cell.iconApp!=app||cell.gradient!=gradient){
+            cell.gradient=gradient;cell.customKey=key;
             image.setImageDrawable(dir?icons.preview(board.folder(i)):icons.themed(art,bound[i],forced));
             cell.artwork=art;cell.iconApp=app;cell.artMode=dir?-1:mode;cell.showsImage=true;
         }
@@ -795,7 +809,9 @@ public final class Home extends Activity {
                     names.add("Переименовать");actions.add(()->applications.rename(i,null));
                 }
                 names.add("Выбрать приложение");actions.add(()->pick(i,false));
-                names.add("Выбрать значок");actions.add(()->art(i));
+                if(customIcons.key(resolved)==null){
+                    names.add("Выбрать значок");actions.add(()->art(i));
+                }
                 if(!board.at(i).key.equals("-")&&(!board.at(i).app.isEmpty()||!board.at(i).art.isEmpty())){
                     names.add("Вернуть исходный ярлык");actions.add(()->resetSlot(i));
                 }
@@ -824,15 +840,21 @@ public final class Home extends Activity {
         search.setCompoundDrawablePadding(dp(9));
         return search;
     }
-    void pick(int slot,boolean googleOnly){
+    void pick(int slot,boolean googleOnly){pick(slot,googleOnly,null);}
+    void pickIconApp(String query){pick(-4,false,query);}
+    private void pick(int slot,boolean googleOnly,String iconQuery){
+        boolean forIcon=iconQuery!=null;
         tracking=false;
         Dialog d=new Dialog(this,android.R.style.Theme_Material_NoActionBar);
         Window win=d.getWindow();
         win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);Rose.page(this,box);
         box.setPadding(dp(16),Math.max(dp(12),topInset),dp(16),Math.max(dp(8),bottomInset));
-        TextView heading=Rose.pageTitle(this,(slot>=0?("Выбрать для «"+caption(slot)+"»"):slot==-2?"Добавить в папку":slot==-3?"На рабочий стол":"Все приложения"));
-        heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL); heading.setOnClickListener(v->d.dismiss());
+        TextView heading=Rose.pageTitle(this,(forIcon?"Свои значки":slot>=0?("Выбрать для «"+caption(slot)+"»"):slot==-2?"Добавить в папку":slot==-3?"На рабочий стол":"Все приложения"));
+        heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL); heading.setOnClickListener(v->{
+            d.dismiss();if(forIcon)new HomeSettings(this).styles();
+        });
+        if(forIcon)d.setOnCancelListener(v->new HomeSettings(this).styles());
         box.addView(heading,new LinearLayout.LayoutParams(MATCH,dp(52)));
         if(slot>=0&&bound[slot]==null&&!empty(slot)&&!folder(slot)){
             TextView hint=text("Для этого места нужен ярлык. Выбери приложение из списка.",13,0xffefbfdb);
@@ -840,6 +862,11 @@ public final class Home extends Activity {
             box.addView(hint,new LinearLayout.LayoutParams(MATCH,dp(54)));
         }
         EditText search=searchField("Поиск по названию");
+        if(forIcon){
+            search.setText(iconQuery);search.setSelection(search.length());
+            TextView tip=Rose.label(this,"Выбери приложение, чтобы поставить свою картинку. Изменённые значки вверху.",14,Rose.SOFT);
+            tip.setPadding(dp(4),dp(4),dp(4),dp(14));box.addView(tip);
+        }
         box.addView(search,new LinearLayout.LayoutParams(MATCH,dp(48)));
         ListView list=new ListView(this);list.setSelector(Rose.tap(this,13));list.setDividerHeight(0);list.setFastScrollEnabled(false);list.setSmoothScrollbarEnabled(true);list.setScrollingCacheEnabled(false);list.setPadding(0,dp(7),0,0);
         box.addView(list,new LinearLayout.LayoutParams(MATCH,0,1));
@@ -869,6 +896,11 @@ public final class Home extends Activity {
                         int pad=dp(12);options.setPadding(pad,pad,pad,pad);
                         options.setOnClickListener(v->applications.drawer((App)v.getTag()));
                         r.addView(options,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                    }else if(forIcon){
+                        ImageView edit=Rose.image(Home.this,R.drawable.ui_plus,Rose.BUD);
+                        int pad=dp(8);edit.setPadding(pad,pad,pad,pad);
+                        edit.setBackground(Rose.surface(Home.this,14,0x24ff98c2,0x15ef69ab,Rose.LINE));
+                        r.addView(edit,new LinearLayout.LayoutParams(dp(36),dp(36)));
                     }
                 }
                 App a=getItem(n);icons.thumbnail((ImageView)r.getChildAt(0),binding.resolve(a),a,Math.min(192,dp(42)));
@@ -878,6 +910,11 @@ public final class Home extends Activity {
                 if(slot==-1){
                     View options=r.getChildAt(2);options.setTag(a);
                     options.setContentDescription("Действия с приложением "+label);
+                }
+                if(forIcon){
+                    boolean own=customIcons.key(a)!=null;
+                    ((ImageView)r.getChildAt(2)).setImageResource(own?R.drawable.ui_edit:R.drawable.ui_plus);
+                    r.setContentDescription(label+", "+a.pkg+(own?", изменить свой значок":", добавить значок"));
                 }
                 ((TextView)col.getChildAt(1)).setText(a.pkg);
                 return r;
@@ -904,6 +941,7 @@ public final class Home extends Activity {
                 java.text.Collator order=java.text.Collator.getInstance(RU);
                 available.sort((x,y)->order.compare(applications.name(x),applications.name(y)));
             }
+            if(forIcon)available.sort(Comparator.comparing(a->customIcons.key(a)==null));
             filter.run();
         };
         search.addTextChangedListener(new TextWatcher(){
@@ -913,7 +951,9 @@ public final class Home extends Activity {
         });
         list.setOnItemClickListener((v,cell,k,id)->{
             if(k<0||k>=view.size())return;
-            App a=view.get(k);d.dismiss();pickFor(slot,a);
+            App a=view.get(k);d.dismiss();
+            if(forIcon)new IconEditor(this,a,search.getText().toString()).open();
+            else pickFor(slot,a);
         });
         if(slot==-1)list.setOnItemLongClickListener((v,row,k,id)->{
             if(k>=0&&k<view.size())applications.drawer(view.get(k));

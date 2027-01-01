@@ -61,6 +61,7 @@ final class AppActions {
         ArrayList<Runnable> actions=new ArrayList<>();
         if(app!=null){
             labels.add("О приложении");actions.add(()->info(app));
+            labels.add("Свой значок");actions.add(()->new IconEditor(h,app,null).open());
             labels.add("Переименовать");actions.add(()->rename(slot,app));
             labels.add("Скрыть приложение");actions.add(()->confirmHide(app));
             if(!system(app)){

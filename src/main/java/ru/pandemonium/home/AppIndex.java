@@ -178,6 +178,8 @@ final class AppIndex {
         if(!first)h.icons.invalidateApps(incoming.reset?null:incoming.invalidated);
         boolean changed=false;
         for(String pkg:incoming.absent)changed|=h.applications.removed(pkg);
+        for(String pkg:incoming.absent)h.customIcons.removed(pkg);
+        for(String pkg:incoming.forgotten)h.customIcons.removed(pkg);
         h.components=incoming.byId;h.packages=incoming.byPackage;h.apps=incoming.sorted;
         shortcuts.apply(incoming,announced,changed);
         // Some installers announce a new package before the launcher activity

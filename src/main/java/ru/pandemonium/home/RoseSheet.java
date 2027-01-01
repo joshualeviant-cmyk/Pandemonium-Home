@@ -279,7 +279,7 @@ final class RoseSheet extends Dialog {
             case "Переместить":case "Переместить или изменить размер":return R.drawable.ui_move;
             case "Поменять местами":return R.drawable.ui_swap;
             case "На рабочий стол":return R.drawable.ui_home;
-            case "Выбрать значок":return R.drawable.ui_art;
+            case "Свой значок":case "Выбрать значок":return R.drawable.ui_art;
             case "Вернуть исходный ярлык":return R.drawable.ui_undo;
             default:return destructive(s)?R.drawable.ui_remove:R.drawable.ui_folder;
         }

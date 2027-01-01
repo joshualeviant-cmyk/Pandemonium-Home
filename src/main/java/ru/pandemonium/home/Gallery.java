@@ -47,6 +47,15 @@ final class Gallery extends BaseAdapter {
         top.addView(title,new LinearLayout.LayoutParams(0,MATCH,1));
         count=h.text("",14,h.windows.accent);top.addView(count,new LinearLayout.LayoutParams(WRAP,MATCH));
         box.addView(top,new LinearLayout.LayoutParams(MATCH,h.dp(52)));
+        Home.App app=h.applications.certain(slot);
+        if(app!=null){
+            TextView upload=Rose.label(h,"Свой значок",15,Rose.PAPER);
+            upload.setCompoundDrawablesRelative(Rose.glyph(h,R.drawable.ui_plus,19,Rose.BUD),null,null,null);
+            upload.setCompoundDrawablePadding(h.dp(9));upload.setPadding(h.dp(14),0,h.dp(8),0);
+            upload.setBackground(Rose.ripple(h,Rose.surface(h,17,0x55bb437a,0x29462136,Rose.LINE),17));
+            upload.setOnClickListener(v->new IconEditor(h,app,null).open());
+            LinearLayout.LayoutParams p=Rose.lp(MATCH,h.dp(48));p.bottomMargin=h.dp(10);box.addView(upload,p);
+        }
         search=h.searchField("Поиск по названию");
         box.addView(search,new LinearLayout.LayoutParams(MATCH,h.dp(46)));
         LinearLayout rail=new LinearLayout(h);rail.setGravity(Gravity.CENTER_VERTICAL);

@@ -37,6 +37,11 @@ final class IconArt {
         return themed(e,a,forced,style());
     }
     Drawable themed(Catalog.Entry e,Home.App a,boolean forced,int mode){
+        return themed(e,a,forced,mode,home.customIcons.key(a));
+    }
+    private Drawable themed(Catalog.Entry e,Home.App a,boolean forced,int mode,String customKey){
+        Bitmap custom=home.customIcons.read(customKey);
+        if(custom!=null)return new BitmapDrawable(home.getResources(),custom);
         int version=edition;
         IconGradient palette=mode==0?gradient:null;
         if(palette==null)return original(e,a,forced,mode);
@@ -137,13 +142,14 @@ final class IconArt {
         }
         cache.put(id,image);return image;
     }
-    String thumbnailKey(Catalog.Entry entry,Home.App app,int size,int mode){
+    private String thumbnailKey(Catalog.Entry entry,Home.App app,int size,int mode,String custom){
+        if(custom!=null)return "thumb:"+size+":custom:"+custom;
         return "thumb:"+size+":"+mode+":"+(mode==0?edition:0)+":"+(entry==null?"-":entry.key)+
             (app!=null&&(mode!=0||entry==null)?":"+app.imageId:"");
     }
-    private Bitmap loadThumbnail(String id,Catalog.Entry entry,Home.App app,int size,int mode){
+    private Bitmap loadThumbnail(String id,Catalog.Entry entry,Home.App app,int size,int mode,String custom){
         Bitmap cached=cache.get(id);if(cached!=null)return cached;
-        Drawable src=themed(entry,app,app==null,mode);
+        Drawable src=themed(entry,app,app==null,mode,custom);
         Bitmap bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         src.setBounds(0,0,size,size);src.draw(new Canvas(bmp));
         bmp.prepareToDraw();cache.put(id,bmp);return bmp;
@@ -175,8 +181,9 @@ final class IconArt {
                 final int count=n;
                 lookahead=()->{
                     for(int i=0;i<count&&!worker.isShutdown()&&worker.getQueue().isEmpty();i++){
-                        String id=thumbnailKey(entries[i],apps[i],size,mode);
-                        try{loadThumbnail(id,entries[i],apps[i],size,mode);}
+                        String custom=home.customIcons.key(apps[i]);
+                        String id=thumbnailKey(entries[i],apps[i],size,mode,custom);
+                        try{loadThumbnail(id,entries[i],apps[i],size,mode,custom);}
                         catch(RuntimeException ignored){ /* removed mid-scroll */ }
                     }
                 };
@@ -187,7 +194,9 @@ final class IconArt {
     // A row may be recycled before decoding finishes. A task may only update its own view.
     void thumbnail(ImageView view,Catalog.Entry entry,Home.App app,int size){
         final int mode=style();
-        String id=thumbnailKey(entry,app,size,mode);
+        // Freeze both the source and its cache key before handing work to the decoder.
+        String custom=home.customIcons.key(app);
+        String id=thumbnailKey(entry,app,size,mode,custom);
         Object last=view.getTag();
         if(last instanceof Runnable)worker.remove((Runnable)last);
         Bitmap ready=cache.get(id);
@@ -197,7 +206,7 @@ final class IconArt {
             public void run(){
                 if(worker.isShutdown())return;
                 final Bitmap result;
-                try{result=loadThumbnail(id,entry,app,size,mode);}
+                try{result=loadThumbnail(id,entry,app,size,mode,custom);}
                 catch(RuntimeException unavailable){
                     ui.post(()->{if(view.getTag()==this)view.setImageResource(R.drawable.rose);});return;
                 }
